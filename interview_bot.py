@@ -56,6 +56,7 @@ MOCK_QUESTIONS = 5
 # عشان الوصول اللي بيتفتح بـ /open بيرجع مقفول بعد كل إعادة تشغيل.
 # مثال: FULL_ACCESS_IDS="123456789,987654321"
 FULL_ACCESS_IDS = os.environ.get("FULL_ACCESS_IDS", "")
+FREE_TRACK = "sales"
 
 # تيليجرام بيسمح بـ 4096 حرف في الرسالة. بنسيب هامش أمان.
 MAX_MESSAGE_CHARS = 3800
@@ -81,12 +82,13 @@ WELCOME = (
 TRACKS_TEXT = "اختار الوظيفة اللي بتقدم عليها 👇"
 
 LOCKED_TEXT = "لقد نفذت مقابلتك التجريبية المجانية. للتواصل مع المطور"
+TRACK_LOCKED_TEXT = "🔒 التراك ده مقفول. لو عايز تفتحه، كلم المطور."
 
 NOT_OWNER_TEXT = "الأمر ده للمطور بس 👨‍💻"
 
 HELP_TEXT = (
     "طريقة استخدام البوت:\n\n"
-    "• اختار وظيفتك من القائمة، وهتلاقي بنك أسئلة وإجاباتها.\n"
+    "• تراك المبيعات مفتوح مجانًا. باقي التراكات بيفتحها المطور.\n"
     "• «مقابلة تجريبية»: البوت بيسألك 5 أسئلة واحد ورا التاني، وانت بترد كتابة، "
     "وبعد كل سؤال بيوريك الإجابة النموذجية ونصيحة.\n"
     "• أول مقابلة تجريبية مجانية. اللي بعدها بيفتحه المطور.\n"
@@ -248,6 +250,10 @@ def has_full_access(user_id: int) -> bool:
             "SELECT 1 FROM access_grants WHERE user_id = ?", (user_id,)
         ).fetchone()
     return row is not None
+
+
+def can_read_track(user_id: int, track_id: str) -> bool:
+    return track_id == FREE_TRACK or has_full_access(user_id)
 
 
 def grant_access(user_id: int, granted_by: int | None = None) -> bool:
@@ -1728,6 +1734,9 @@ async def on_button(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         if track_id not in TRACKS:
             await message.reply_text(TRACKS_TEXT, reply_markup=main_menu())
             return
+        if not can_read_track(user.id, track_id):
+            await message.reply_text(TRACK_LOCKED_TEXT, reply_markup=developer_menu())
+            return
         track = TRACKS[track_id]
         await message.reply_text(
             f"{track['emoji']} {track['title']}\n\n"
@@ -1739,12 +1748,16 @@ async def on_button(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         return
 
     if data.startswith("qa:"):
-        _, track_id, raw_index = data.split(":")
-        index = int(raw_index)
-        if track_id not in TRACKS:
+        parts = data.split(":")
+        if len(parts) != 3 or parts[1] not in TRACKS or not parts[2].isascii() or not parts[2].isdecimal():
             await message.reply_text(TRACKS_TEXT, reply_markup=main_menu())
             return
-        index = max(0, min(index, len(TRACKS[track_id]["questions"]) - 1))
+        _, track_id, raw_index = parts
+        # Paywall applies to both the track menu and old question buttons.
+        if not can_read_track(user.id, track_id):
+            await message.reply_text(TRACK_LOCKED_TEXT, reply_markup=developer_menu())
+            return
+        index = min(int(raw_index), len(TRACKS[track_id]["questions"]) - 1)
         await reply_chunks(
             message, question_text(track_id, index), reply_markup=question_menu(track_id, index)
         )
