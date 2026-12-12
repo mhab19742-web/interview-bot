@@ -22,5 +22,5 @@ jobs:
       - run: pip install -r requirements.txt
       - run: timeout 21000 python interview_bot.py || [ $? -eq 124 ]
         env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN } 
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }} 
           FULL_ACCESS_IDS: ${{ secrets.FULL_ACCESS_IDS }}
