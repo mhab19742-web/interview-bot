@@ -1,2 +1,3 @@
 interview bot
 تشغيل 
+قفل
