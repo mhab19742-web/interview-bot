@@ -1,6 +1,6 @@
 name: bot
 permissions:
-  actions: write
+ actions: write
 
 on:
   push:
