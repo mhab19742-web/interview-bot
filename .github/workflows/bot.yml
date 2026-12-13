@@ -4,11 +4,11 @@ on:
   push:
   workflow_dispatch:
   schedule:
-    - cron: "0 */6 * * *"
+    - cron: "*/30 * * * *"
 
 concurrency:
   group: interview-bot
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   run:
