@@ -22,7 +22,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - run: timeout 21000 python interview_bot.py.txt; GH_TOKEN=${{ github.token }} gh workflow run bot.yml; true
+      - run: timeout 21000 python interview_bot.py.txt || true; GH_TOKEN=${{ secrets.GITHUB_TOKEN }} gh workflow run bot.yml || true
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }} 
           FULL_ACCESS_IDS: ${{ secrets.FULL_ACCESS_IDS }}
