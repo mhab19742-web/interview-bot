@@ -1,6 +1,6 @@
 name: bot
 permissions:
- actions: write
+  actions: write
 
 on:
   push:
@@ -22,7 +22,20 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - run: timeout 21000 python interview_bot.py.txt || true; GH_TOKEN=${{ secrets.GITHUB_TOKEN }} gh workflow run bot.yml || true
+      - name: run bot
+        run: |
+          FILE=interview_bot.py
+          if [ ! -f "$FILE" ]; then FILE=interview_bot.py.txt; fi
+          echo "running $FILE"
+          START=$(date +%s)
+          timeout 21000 python "$FILE" || true
+          RAN=$(( $(date +%s) - START ))
+          echo "ran for ${RAN}s"
+          if [ "$RAN" -ge 300 ]; then
+            GH_TOKEN=${{ secrets.GITHUB_TOKEN }} gh workflow run bot.yml || true
+          else
+            echo "stopped too early, not restarting"
+          fi
         env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }} 
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           FULL_ACCESS_IDS: ${{ secrets.FULL_ACCESS_IDS }}
